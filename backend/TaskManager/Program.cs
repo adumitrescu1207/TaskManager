@@ -12,10 +12,18 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowFrontend",
         policy =>
         {
-            policy
-                .WithOrigins("http://localhost:3000")
-                .AllowAnyHeader()
-                .AllowAnyMethod();
+            // In development allow any origin to simplify local testing (adjust for production)
+            if (builder.Environment.IsDevelopment())
+            {
+                policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+            }
+            else
+            {
+                policy
+                    .WithOrigins("http://localhost:3000", "https://localhost:3000", "http://localhost:3005", "https://localhost:3005")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod();
+            }
         });
 });
 
