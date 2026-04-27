@@ -39,11 +39,37 @@ namespace TaskManager.Controllers
             return task == null ? NotFound() : task;
         }
 
-        [HttpPost]
-        public async System.Threading.Tasks.Task<ActionResult<TaskEntity>> CreateTask(TaskEntity task)
+        public class CreateTaskDto
         {
+            public string Title { get; set; }
+            public string Description { get; set; }
+            public int StatusId { get; set; }
+            public int PriorityId { get; set; }
+            public int UserId { get; set; }
+            public DateTime? DueDate { get; set; }
+        }
+
+        [HttpPost]
+        public async System.Threading.Tasks.Task<ActionResult<TaskEntity>> CreateTask(CreateTaskDto dto)
+        {
+            var task = new TaskEntity
+            {
+                Title = dto.Title,
+                Description = dto.Description,
+                StatusId = dto.StatusId,
+                PriorityId = dto.PriorityId,
+                UserId = dto.UserId,
+                DueDate = dto.DueDate
+            };
+
             _context.Tasks.Add(task);
             await _context.SaveChangesAsync();
+
+            // load navigation properties for response
+            await _context.Entry(task).Reference(t => t.User).LoadAsync();
+            await _context.Entry(task).Reference(t => t.StatusValue).LoadAsync();
+            await _context.Entry(task).Reference(t => t.PriorityValue).LoadAsync();
+
             return CreatedAtAction(nameof(GetTask), new { id = task.Id }, task);
         }
 
