@@ -17,11 +17,13 @@ namespace TaskManager.Controllers
     {
         private readonly TaskManagerContext _context;
         private readonly IConfiguration _config;
+        private readonly TaskManager.Services.MongoService _mongo;
 
-        public UsersController(TaskManagerContext context, IConfiguration config)
+        public UsersController(TaskManagerContext context, IConfiguration config, TaskManager.Services.MongoService mongo)
         {
             _context = context;
             _config = config;
+            _mongo = mongo;
         }
 
         [HttpGet]
@@ -80,6 +82,9 @@ namespace TaskManager.Controllers
 
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
+
+            // replicate to Mongo
+            try { await _mongo.InsertUserAsync(user); } catch { }
 
             return CreatedAtAction(nameof(GetUser), new { id = user.Id }, user);
         }

@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using TaskManager.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,9 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Mongo service
+builder.Services.AddSingleton<MongoService>();
+
 // JWT Authentication
 builder.Services.AddAuthentication(options =>
 {
@@ -67,6 +71,14 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+// on startup, sync data from SQL to Mongo for the first time
+using (var scope = app.Services.CreateScope())
+{
+    var mongo = scope.ServiceProvider.GetRequiredService<MongoService>();
+    var ctx = scope.ServiceProvider.GetRequiredService<TaskManagerContext>();
+    try { await mongo.SyncFromSqlAsync(ctx); } catch { }
 }
 
 app.UseHttpsRedirection();

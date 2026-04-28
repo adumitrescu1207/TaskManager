@@ -11,10 +11,12 @@ namespace TaskManager.Controllers
     public class TasksController : ControllerBase
     {
         private readonly TaskManagerContext _context;
+        private readonly TaskManager.Services.MongoService _mongo;
 
-        public TasksController(TaskManagerContext context)
+        public TasksController(TaskManagerContext context, TaskManager.Services.MongoService mongo)
         {
             _context = context;
+            _mongo = mongo;
         }
 
         [HttpGet]
@@ -62,8 +64,19 @@ namespace TaskManager.Controllers
                 DueDate = dto.DueDate
             };
 
+
             _context.Tasks.Add(task);
             await _context.SaveChangesAsync();
+
+            // also persist a copy to MongoDB (polyglot persistence)
+            try
+            {
+                await _mongo.InsertTaskAsync(task);
+            }
+            catch
+            {
+                // do not block primary SQL save; log if needed
+            }
 
             // load navigation properties for response
             await _context.Entry(task).Reference(t => t.User).LoadAsync();
